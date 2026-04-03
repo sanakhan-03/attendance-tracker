@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Marks Analyzer - Smart Academic Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-graph-up"></i> Internal Marks Analyzer
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('analyze_marks') }}">
+                        <div class="mb-3">
+                            <label for="subject_name" class="form-label">Subject Name</label>
+                            <input type="text" class="form-control" id="subject_name" name="subject_name" 
+                                   placeholder="e.g., Computer Science" required>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="midterm_marks" class="form-label">Midterm Marks (40%)</label>
+                                    <input type="number" class="form-control" id="midterm_marks" name="midterm_marks" 
+                                           placeholder="e.g., 75" min="0" max="100" step="0.1" required>
+                                    <small class="text-muted">Weight: 40%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="assignment_marks" class="form-label">Assignment Marks (30%)</label>
+                                    <input type="number" class="form-control" id="assignment_marks" name="assignment_marks" 
+                                           placeholder="e.g., 80" min="0" max="100" step="0.1" required>
+                                    <small class="text-muted">Weight: 30%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="practical_marks" class="form-label">Practical Marks (30%)</label>
+                                    <input type="number" class="form-control" id="practical_marks" name="practical_marks" 
+                                           placeholder="e.g., 85" min="0" max="100" step="0.1" required>
+                                    <small class="text-muted">Weight: 30%</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-calculator"></i> Analyze Performance
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            {% if result %}
+            <div class="card mt-4">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">Performance Analysis Results</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5>Subject: {{ result.subject_name }}</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Weighted Average Score:</label>
+                                <div class="display-4 text-primary">{{ result.weighted_average }}%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-{{ 'success' if result.weighted_average >= 60 else 'warning' if result.weighted_average >= 40 else 'danger' }}">
+                                <h6><i class="bi bi-lightbulb"></i> Improvement Suggestion</h6>
+                                <p class="mb-0">{{ result.suggestion }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chart Section -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Component Breakdown</h6>
+                            <canvas id="marksChart" width="400" height="300"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Performance Metrics</h6>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Component</th>
+                                            <th>Marks</th>
+                                            <th>Weight</th>
+                                            <th>Contribution</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Midterm</td>
+                                            <td>{{ result.midterm_marks }}</td>
+                                            <td>40%</td>
+                                            <td>{{ "%.1f"|format(result.midterm_marks * 0.4) }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Assignment</td>
+                                            <td>{{ result.assignment_marks }}</td>
+                                            <td>30%</td>
+                                            <td>{{ "%.1f"|format(result.assignment_marks * 0.3) }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Practical</td>
+                                            <td>{{ result.practical_marks }}</td>
+                                            <td>30%</td>
+                                            <td>{{ "%.1f"|format(result.practical_marks * 0.3) }}</td>
+                                        </tr>
+                                        <tr class="table-primary fw-bold">
+                                            <td>Total</td>
+                                            <td>-</td>
+                                            <td>100%</td>
+                                            <td>{{ result.weighted_average }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if result %}
+<script>
+    // Chart.js configuration
+    const ctx = document.getElementById('marksChart').getContext('2d');
+    const marksChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Midterm', 'Assignment', 'Practical'],
+            datasets: [{
+                label: 'Marks Obtained',
+                data: [{{ result.midterm_marks }}, {{ result.assignment_marks }}, {{ result.practical_marks }}],
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(75, 192, 192, 0.8)'
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Subject Performance Breakdown'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

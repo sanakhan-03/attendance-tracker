@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Calculator - Smart Academic Assistant{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-calendar-check"></i> Smart Attendance Calculator
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('calculate_attendance') }}">
+                        <div class="mb-3">
+                            <label for="subject_name" class="form-label">Subject Name</label>
+                            <input type="text" class="form-control" id="subject_name" name="subject_name" 
+                                   placeholder="e.g., Mathematics" required>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="total_classes" class="form-label">Total Classes Conducted</label>
+                                    <input type="number" class="form-control" id="total_classes" name="total_classes" 
+                                           placeholder="e.g., 40" min="1" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="classes_attended" class="form-label">Classes Attended</label>
+                                    <input type="number" class="form-control" id="classes_attended" name="classes_attended" 
+                                           placeholder="e.g., 30" min="0" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-calculator"></i> Calculate Attendance
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            {% if result %}
+            <div class="card mt-4">
+                <div class="card-header bg-{{ result.color }} text-white">
+                    <h4 class="mb-0">Attendance Analysis Results</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Subject: {{ result.subject_name }}</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Attendance Percentage:</label>
+                                <div class="progress" style="height: 30px;">
+                                    <div class="progress-bar bg-{{ result.color }}" role="progressbar" 
+                                         style="width: {{ result.percentage }}%;" 
+                                         aria-valuenow="{{ result.percentage }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        {{ result.percentage }}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-{{ 'success' if result.percentage >= 75 else 'warning' }}">
+                                <h6><i class="bi bi-info-circle"></i> Status</h6>
+                                <p class="mb-0">{{ result.recovery.message }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if result.recovery.status == 'recovery' %}
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="card border-warning">
+                                <div class="card-body text-center">
+                                    <h5 class="card-title text-warning">
+                                        <i class="bi bi-arrow-up-circle"></i> Recovery Plan
+                                    </h5>
+                                    <p class="card-text">
+                                        <strong>{{ result.recovery.consecutive_needed }}</strong> consecutive classes needed to reach 75%
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-info">
+                                <div class="card-body text-center">
+                                    <h5 class="card-title text-info">
+                                        <i class="bi bi-shield-check"></i> Safe Missable Classes
+                                    </h5>
+                                    <p class="card-text">
+                                        You can safely miss <strong>{{ result.recovery.max_missable }}</strong> more classes
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
